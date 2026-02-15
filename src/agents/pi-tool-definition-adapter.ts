@@ -19,6 +19,25 @@ import { jsonResult } from "./tools/common.js";
 // oxlint-disable-next-line typescript/no-explicit-any
 type AnyAgentTool = AgentTool<any, unknown>;
 
+function normalizeToolResultContent(result: AgentToolResult<unknown>): AgentToolResult<unknown> {
+  // Some legacy/bundled tools still return `content` as a string. Normalize here so downstream
+  // code can safely treat tool results as content-block arrays.
+  const rawContent = (result as unknown as { content?: unknown }).content;
+  if (Array.isArray(rawContent)) {
+    return result;
+  }
+  if (typeof rawContent === "string") {
+    return {
+      ...result,
+      content: [{ type: "text", text: rawContent }],
+    };
+  }
+  return {
+    ...result,
+    content: [],
+  };
+}
+
 type ToolExecuteArgsCurrent = [
   string,
   unknown,
@@ -132,7 +151,7 @@ export function toToolDefinitions(tools: AnyAgentTool[]): ToolDefinition[] {
             }
           }
 
-          return result;
+          return normalizeToolResultContent(result);
         } catch (err) {
           if (signal?.aborted) {
             throw err;

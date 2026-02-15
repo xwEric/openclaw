@@ -95,7 +95,12 @@ export function registerCronSimpleCommands(cron: Command) {
       .option("--due", "Run only when due (default behavior in older versions)", false)
       .action(async (id, opts) => {
         try {
-          const res = await callGatewayFromCli("cron.run", opts, {
+          // cron.run can take longer than the default gateway CLI timeout (30s) when the job
+          // runs an agent turn. Keep the default for most calls, but bump for cron.run debug.
+          const timeoutRaw = Number.parseInt(String(opts.timeout ?? "30000"), 10);
+          const timeout = Number.isFinite(timeoutRaw) && timeoutRaw > 0 ? timeoutRaw : 30000;
+          const rpcOpts = timeout < 300_000 ? { ...opts, timeout: "300000" } : opts;
+          const res = await callGatewayFromCli("cron.run", rpcOpts, {
             id,
             mode: opts.due ? "due" : "force",
           });

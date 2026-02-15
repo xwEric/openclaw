@@ -468,7 +468,12 @@ export async function summarizeText(params: {
         },
       );
 
-      const summary = res.content
+      const blocks = Array.isArray(res.content)
+        ? res.content
+        : typeof res.content === "string"
+          ? [{ type: "text" as const, text: res.content }]
+          : [];
+      const summary = blocks
         .filter(isTextContentBlock)
         .map((block) => block.text.trim())
         .filter(Boolean)
